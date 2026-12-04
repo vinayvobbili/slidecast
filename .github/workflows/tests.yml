@@ -25,4 +25,4 @@ jobs:
       - name: Lint
         run: ruff check .
       - name: Run tests
-        run: pytest -q
+        run: pytest -q -n auto --dist worksteal
