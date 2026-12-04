@@ -361,12 +361,21 @@ class SilentTTS:
         return self.seconds
 
 
+# How fast the voices speak unless told otherwise: 90% of their natural rate, which is easier to follow in a narrated
+# video. Only the voice is slowed: tail pads and held slides keep their length.
+# Kokoro's setting is not the rate that comes out (it rounds each sound's length): 0.87 measures 0.90x.
+DEFAULT_SPEED = 0.87
+SAY_RATE = 150  # macOS ``say``'s -r (words per minute, in coarse steps; its own pace is 175): 150 measures 0.91x
+
+
 class KokoroTTS:
     """Client for any OpenAI-compatible ``/v1/audio/speech`` endpoint.
 
     Defaults to WAV so the clip duration is measurable (lets the reel pad each
     segment to fit the speech exactly). Set ``response_format="mp3"`` for smaller
     files; duration then reads as unknown and the segment uses ``-shortest``.
+    ``speed`` (default :data:`DEFAULT_SPEED`) is sent with each request; 1.0 is
+    the voice's natural rate.
     """
 
     def __init__(
@@ -380,7 +389,9 @@ class KokoroTTS:
         session=None,
         acronym_plurals: bool = True,
         pronunciations: dict[str, str] | None = None,
+        speed: float = DEFAULT_SPEED,
     ):
+        self.speed = float(speed)
         self.url = url
         self.voice = voice
         self.model = model
@@ -403,6 +414,7 @@ class KokoroTTS:
                 "voice": self.voice,
                 "input": spoken,
                 "response_format": self.response_format,
+                "speed": self.speed,
             },
             timeout=self.timeout,
         )
@@ -509,7 +521,7 @@ class MLXKokoroTTS:
         self,
         voice: str = "af_heart",
         model: str = "mlx-community/Kokoro-82M-bf16",
-        speed: float = 1.0,
+        speed: float = DEFAULT_SPEED,
         lang_code: str = "a",
         phonetic: dict[str, str] | None = None,
         loader: Callable[[str], object] | None = None,
@@ -570,10 +582,11 @@ class MacSayTTS:
     ``voice`` is any name from ``say -v '?'``. The standard voices are serviceable.
     Premium ones such as "Ava (Premium)" or "Zoe (Premium)" sound far better and
     are a free download under System Settings › Accessibility › Spoken Content.
-    ``rate`` is words per minute (``say`` defaults to about 175).
+    ``rate`` is words per minute (default :data:`SAY_RATE`; ``say`` by itself
+    speaks about 175, and ``None`` leaves it to ``say``).
     """
 
-    def __init__(self, voice: str = "Samantha", rate: int | None = None,
+    def __init__(self, voice: str = "Samantha", rate: int | None = SAY_RATE,
                  sample_rate: int = 24000, phonetic: dict[str, str] | None = None,
                  runner=None):
         self.voice = voice

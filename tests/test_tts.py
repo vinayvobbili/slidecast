@@ -97,6 +97,29 @@ def test_mac_say_passes_text_on_stdin_and_measures_the_wav(tmp_path):
     assert kwargs["input"] == "-v is not a flag; sock 2"
 
 
+def test_the_voices_speak_at_ninety_percent_unless_told_otherwise(tmp_path):
+    from slidecast import MacSayTTS, MLXKokoroTTS
+    from slidecast.tts import DEFAULT_SPEED, SAY_RATE
+
+    model, posted, said = _FakeKokoro(), [], []
+
+    class Session:
+        def post(self, url, json, timeout):
+            posted.append(json)
+            return type("Resp", (), {"content": b"x", "raise_for_status": lambda self: None})()
+
+    def say(cmd, **kwargs):
+        said.append(cmd)
+        SilentTTS(seconds=1.0).synthesize("", cmd[cmd.index("-o") + 1])
+
+    MLXKokoroTTS(loader=lambda name: model).synthesize("Hello.", tmp_path / "a.wav")
+    KokoroTTS(session=Session(), response_format="mp3").synthesize("Hello.", tmp_path / "b.mp3")
+    MacSayTTS(runner=say).synthesize("Hello.", tmp_path / "c.wav")
+    assert model.calls[0][1]["speed"] == posted[0]["speed"] == DEFAULT_SPEED == 0.87
+    assert said[0][said[0].index("-r") + 1] == str(SAY_RATE) == "150"
+    assert KokoroTTS(speed=1.0).speed == MLXKokoroTTS(speed=1.0).speed == 1.0
+
+
 @pytest.mark.skipif(shutil.which("say") is None, reason="macOS `say` not available")
 def test_mac_say_really_speaks(tmp_path):
     from slidecast import MacSayTTS

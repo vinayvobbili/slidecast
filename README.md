@@ -267,10 +267,14 @@ depends on anything else.
 
 **Text-to-speech** — anything with `synthesize(text, path) -> seconds | None`:
 
+The Kokoro providers and `MacSayTTS` speak at about 90% of their natural rate by default, which is easier to follow
+in a narrated video (`speed=0.87` for Kokoro, `rate=150` for `say`). Only the voice is slowed, not the pauses between
+slides. For the natural rate pass `speed=1.0`, or `rate=None` to `MacSayTTS` (under `tts:` in YAML: `speed: 1.0`).
+
 - `KokoroTTS` — any OpenAI-compatible `/v1/audio/speech` endpoint (Kokoro,
   OpenAI, LocalAI, …). Defaults to WAV so the clip length is measurable.
 - `MLXKokoroTTS` — Kokoro running in-process on Apple Silicon via `mlx-audio`,
-  so no server is needed: `MLXKokoroTTS(voice="af_heart", speed=1.0, lang_code="a")`,
+  so no server is needed: `MLXKokoroTTS(voice="af_heart", speed=0.87, lang_code="a")`,
   or `tts: {provider: mlx, voice: af_heart}` in YAML. The model
   (`mlx-community/Kokoro-82M-bf16`) downloads on first use and loads once per
   reel. If phonemizing fails with an espeak path under `/Users/runner/...` (a
