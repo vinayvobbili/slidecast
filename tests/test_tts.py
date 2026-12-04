@@ -611,6 +611,30 @@ def test_misaki_says_epoch_with_a_full_second_vowel_after_the_fix():
     assert "ˈɛpɑks" in phonemes and "ˈɛpɑk" in phonemes and "ˈɛpək" not in phonemes, phonemes
 
 
+@pytest.mark.parametrize("line, said", [
+    ("Open KDnuggets, or kdnuggets.com.", "Open K D nuggets, or K D nuggets.com."),
+    ("Analytics Vidhya has a guide.", "Analytics [Vidhya](/vˈɪdjə/) has a guide."),
+    ("A reranker, then two Rerankers.", "A [reranker](/ɹiɹˈæŋkəɹ/), then two [Rerankers](/ɹiɹˈæŋkəɹz/)."),
+    ("Reranking, and the reranker's score, stay.", "Reranking, and the reranker's score, stay."),
+])
+def test_kokoro_fixes_say_learning_sites_and_rerankers(line, said):
+    from slidecast.tts import KOKORO_FIXES
+
+    assert apply_phonetic(line, KOKORO_FIXES) == said
+
+
+def test_misaki_has_a_sound_for_learning_sites_rerankers_and_mrr_after_the_fix():
+    en = pytest.importorskip("misaki.en")
+    from slidecast.tts import KOKORO_FIXES
+
+    g2p = en.G2P(trf=False, british=False, fallback=None)
+    line = "KDnuggets and Analytics Vidhya cover a reranker and its MRR@10."
+    phonemes, _ = g2p(apply_phonetic(line, KOKORO_FIXES))
+    assert "❓" not in phonemes, phonemes
+    for sound in ("kˈA dˈi nˈʌɡəts", "vˈɪdjə", "ɹiɹˈæŋkəɹ", "ˌɛmˌɑɹˈɑɹ æt tˈɛn"):
+        assert sound in phonemes, phonemes
+
+
 def test_phonemes_gives_the_fixed_text_and_each_words_sound():
     pytest.importorskip("misaki.en")
     from slidecast.tts import phonemes

@@ -125,6 +125,12 @@ KOKORO_FIXES: dict[str, str] = {
     # Names said as words, which Kokoro would spell out letter by letter
     r"(?i)\bJSON\b": "Jason",
     r"\bPyPI\b": "pie pee eye",
+    # Learning sites and a search term misaki has no sound for, in whole or in part: "KDnuggets" is K, D, nuggets;
+    # "Vidhya" is "VID-yuh"; "reranker" gets the same "ree-RANK" misaki gives "reranking"
+    r"(?i)(?<![\[\w])kdnuggets\b": "K D nuggets",
+    r"(?i)(?<![\[\w])(?P<w>vidhya)\b": r"[\g<w>](/vˈɪdjə/)",
+    r"(?i)(?<![\[\w])(?P<w>rerankers)\b": r"[\g<w>](/ɹiɹˈæŋkəɹz/)",
+    r"(?i)(?<![\[\w])(?P<w>reranker)\b(?!['’])": r"[\g<w>](/ɹiɹˈæŋkəɹ/)",
     # Acronyms said letter by letter, which Kokoro would run together as one word ("aawss")
     r"\bAWS\b": "A W S",
     r"\bGCP\b": "G C P",
