@@ -299,6 +299,25 @@ def heteronym_rules(rows: Iterable[tuple[str, str, str, str, str]] = HETERONYMS)
 
 KOKORO_FIXES.update(heteronym_rules())
 
+# "IT", information technology, is the letters ("eye tee"). misaki often says the word ("I ran IT", "Head of IT.",
+# "the AWS IT team"). Only the capitals change, and not in text written wholly in capitals ("WHY IT MATTERS"): IT is
+# the letters when no all-caps word stands right beside it, or when its sentence also has a lowercase letter after or
+# before it. "IT'S", with a capital S, is "it is".
+_IT_SENTENCE = r"[^.!?:\[\]\n]*?"
+
+
+def _it_rules() -> dict[str, str]:
+    rules = {}
+    for form, ph in ((r"IT['’]s", "ˌItˈiz"), (r"IT", "ˌItˈi")):  # the possessive first, so it keeps its "s"
+        word, said = rf"(?<![\[\w])(?P<w>{form})(?!\w|['’]S)", rf"[\g<w>](/{ph}/)"
+        rules[rf"(?<![A-Z]{{2}}[ \t]){word}(?![ \t]+[A-Z]{{2}})"] = said
+        rules[rf"{word}(?={_IT_SENTENCE}[a-z])"] = said
+        rules[rf"(?P<pre>[a-z]{_IT_SENTENCE}){word}"] = rf"\g<pre>{said}"
+    return rules
+
+
+KOKORO_FIXES.update(_it_rules())
+
 # A hyphen inside a word is spoken as a pause: "read-only" came out "read, only" (misaki turns the hyphen it does not
 # merge into a dash, and Kokoro stops at a dash: about 0.3 s). Said as two words with a space between them there is no
 # pause, so a hyphen between letters (or after a "[word](/phonemes/)" override) becomes a space. This rule goes last,
@@ -311,6 +330,7 @@ _SOUND_NAMES = {"ˈɛpɑk": "EP-ock", "ˈɛpɑks": "EP-ocks","ɹˈid mˈi": "rea
                 "ɹˈɛzəmˌA": "noun", "ɹˈɛzəmˌAz": "noun", "ɹəzˈum": "verb", "ɹəzˈumz": "verb", "lˈIv": "adjective",
                 "ɹˈɛd": "past", "ɹˌiɹˈɛd": "past", "pɹˈufɹˌɛd": "past", "mɪsɹˈɛd": "past",
                 "ɹˈid": "present", "ɹˌiɹˈid": "present", "pɹˈufɹˌid": "present", "mɪsɹˈid": "present",
+                "ˌItˈi": "letters", "ˌItˈiz": "letters",
                 **{ph: name for _word, ph, name, _before, _after in HETERONYMS}}
 _OVERRIDE = re.compile(r"\[([^\]]+)\]\(/([^/)]+)/\)")
 

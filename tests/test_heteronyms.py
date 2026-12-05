@@ -209,3 +209,13 @@ def test_read_only_comes_out_of_misaki_with_no_dash_between_the_words():
         _spoken, ps, _words = phonemes(line)
         assert "—" not in ps and "ɹˈid ˈOnli" in ps, line
     assert "—" in phonemes("The tools are read-only for everyone.", fixes=None)[1]  # without the rule: the dash
+
+
+def test_it_in_capitals_is_said_as_letters_and_it_the_word_or_in_a_heading_is_not():
+    it, its = "[IT](/ˌItˈi/)", "[IT's](/ˌItˈiz/)"
+    line = "I ran IT at Initech. It works, so I kept it. IT's IT-led IT/OT plan. Our AWS IT team. Head of IT."
+    assert apply_phonetic(line, KOKORO_FIXES) == (
+        f"I ran {it} at Initech. It works, so I kept it. {its} {it} led {it}/OT plan. "
+        f"Our A W S {it} team. Head of {it}.")
+    for heading in ("WHY IT MATTERS", "MAKE IT WORK.", "IT'S TIME TO SHIP IT", "WHY IT MATTERS: a short answer."):
+        assert apply_phonetic(heading, KOKORO_FIXES).startswith(heading.split(":")[0]), heading
