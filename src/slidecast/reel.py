@@ -218,7 +218,8 @@ class Reel:
         """Narrate ``text`` into ``audio`` (from the cache when this voice has said it before); return its length."""
         if cache is None:
             return self.tts.synthesize(text, audio)
-        key = _cache.digest("narration", _cache.tts_identity(self.tts), text)
+        # "2": entries written before 12/9/2026 may hold another line's audio (see the unlink in render).
+        key = _cache.digest("narration2", _cache.tts_identity(self.tts), text)
         hit = cache.get_audio(key, audio)
         if hit:
             return hit[0]
@@ -389,6 +390,10 @@ class Reel:
                         on_progress(i, total, slide)
                     audio = work / f"s{i:03d}.wav"
                     seg = work / f"s{i:03d}.mkv"  # PCM audio, so the concat can't drift (video.AAC_SUFFIXES)
+                    # The last render's files here are hardlinks into the cache: writing over one in place would
+                    # overwrite the cached narration or segment of whatever stood at this position then.
+                    audio.unlink(missing_ok=True)
+                    seg.unlink(missing_ok=True)
                     # The first segment holds silent through the lead-in (the intro).
                     delay = lead_in if i == 1 else 0.0
                     if isinstance(slide, Animation):
@@ -398,7 +403,7 @@ class Reel:
                         whole = _on_frames(duration + delay, self.fps)
                         duration, hold = whole - delay, hold + whole - delay - duration
                         key = cache and _cache.digest(
-                            "clip", _cache.file_digest(Path(slide.video)), _cache.file_digest(audio),
+                            "clip2", _cache.file_digest(Path(slide.video)), _cache.file_digest(audio),
                             out_w, out_h, self.fps, duration + delay, hold, delay,
                             _cache.encode_key(self.video_crf))
                         if key and cache.get_segment(key, seg):
@@ -425,7 +430,7 @@ class Reel:
                     if duration is not None:
                         duration = _on_frames(duration + delay, self.fps)
                     key = cache and _cache.digest(
-                        "slide", _cache.file_digest(png), _cache.file_digest(audio),
+                        "slide2", _cache.file_digest(png), _cache.file_digest(audio),
                         out_w, out_h, self.fps, duration, delay, _cache.encode_key(self.video_crf))
                     if key and cache.get_segment(key, seg):
                         if on_cached:

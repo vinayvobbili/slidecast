@@ -87,6 +87,14 @@ def test_changed_narration_rebuilds_only_that_slide(runner, tmp_path):
     assert _built(runner) == 1
 
 
+def test_a_line_that_moves_keeps_its_own_audio_after_the_work_folder_is_reused(runner, tmp_path):
+    """The bug of 12/9: work/sNNN.wav is a hardlink into the cache, and the next render wrote another line over it."""
+    tts, cache, work = CountingTTS(), tmp_path / "cache", tmp_path / "work"
+    for narrations in (("one",), ("one",), ("other",), ("new", "one")):  # the second render links from the cache
+        _render(_reel(tts, narrations=narrations), tmp_path, cache, workdir=work)
+    assert (work / "s002.wav").read_bytes() == b"v1:one"
+
+
 def test_changed_image_rebuilds_the_segment_but_reuses_the_audio(runner, tmp_path):
     tts = CountingTTS()
     cache = tmp_path / "cache"
